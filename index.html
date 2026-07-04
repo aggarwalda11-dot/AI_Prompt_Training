@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI for Our Team</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080f1e;--surface:#0d1b2e;--card:#111f38;--card2:#162440;
+  --border:#1e3456;--border2:#243d66;
+  --teal:#06B6D4;--teal2:#0891B2;--tglow:rgba(6,182,212,.18);
+  --gold:#F59E0B;--green:#10B981;--red:#EF4444;--purple:#8B5CF6;--orange:#F97316;
+  --white:#FFFFFF;--off:#E2E8F0;--slate:#94A3B8;--dim:#64748B;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'Inter',sans-serif;color:var(--white);}
+#deck{width:100vw;height:100vh;position:relative;}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transition:opacity .4s ease,transform .4s ease;transform:translateX(48px);overflow:hidden;}
+.slide.active{opacity:1;pointer-events:all;transform:translateX(0);}
+.slide.exit{opacity:0;transform:translateX(-48px);}
+#nav{position:fixed;bottom:0;left:0;right:0;z-index:9999;display:flex;align-items:center;justify-content:space-between;padding:12px 28px;background:rgba(8,15,30,.95);backdrop-filter:blur(16px);border-top:1px solid var(--border);}
+.nav-btn{display:flex;align-items:center;gap:7px;background:none;border:1px solid var(--border);border-radius:8px;padding:8px 16px;cursor:pointer;font-size:12px;font-weight:600;color:var(--slate);font-family:'Inter',sans-serif;transition:all .2s;}
+.nav-btn:hover:not(:disabled){color:var(--teal);border-color:rgba(6,182,212,.4);background:var(--tglow);}
+.nav-btn:disabled{opacity:.3;cursor:default;}
+.nav-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+.pip-wrap{display:flex;align-items:center;gap:10px;}
+.pip-counter{font-size:11px;color:var(--dim);font-weight:500;min-width:44px;text-align:center;}
+.pips{display:flex;gap:4px;}
+.pip{width:20px;height:3px;border-radius:2px;background:var(--border2);cursor:pointer;transition:all .25s;}
+.pip.on{background:var(--teal);width:32px;}
+.pip.done{background:var(--teal2);}
+.chrome{display:flex;align-items:center;justify-content:space-between;padding:10px 36px;border-bottom:1px solid var(--border);background:rgba(8,15,30,.7);flex-shrink:0;}
+.chrome-l{display:flex;align-items:center;gap:8px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--teal);}
+.chrome-title{font-size:10px;font-weight:700;color:var(--teal);letter-spacing:.18em;text-transform:uppercase;}
+.chrome-r{display:flex;align-items:center;gap:8px;}
+.badge{font-size:9px;font-weight:700;padding:3px 10px;border-radius:12px;letter-spacing:.06em;text-transform:uppercase;}
+.bg-green{background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.25);}
+.bg-gold{background:rgba(245,158,11,.12);color:var(--gold);border:1px solid rgba(245,158,11,.25);}
+.bg-teal{background:rgba(6,182,212,.12);color:var(--teal);border:1px solid rgba(6,182,212,.25);}
+.body{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:22px 36px 16px;}
+.sh{font-family:'Space Grotesk',sans-serif;font-size:clamp(22px,2.8vw,34px);font-weight:800;color:var(--white);line-height:1.15;margin-bottom:4px;}
+.ss{font-size:12px;color:var(--slate);margin-bottom:18px;font-style:italic;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes glow{0%,100%{box-shadow:0 0 24px rgba(6,182,212,.25)}50%{box-shadow:0 0 48px rgba(6,182,212,.5)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.a1{animation:fadeUp .4s .05s both}.a2{animation:fadeUp .4s .12s both}.a3{animation:fadeUp .4s .20s both}.a4{animation:fadeUp .4s .28s both}.a5{animation:fadeUp .4s .36s both}
+.inp{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:9px;padding:10px 13px;font-size:12px;font-family:'Inter',sans-serif;color:var(--white);outline:none;transition:border-color .2s;}
+.inp:focus{border-color:var(--teal);}
+.inp::placeholder{color:var(--dim);}
+textarea.inp{resize:none;min-height:58px;}
+.btn{display:inline-flex;align-items:center;gap:7px;justify-content:center;padding:10px 20px;border-radius:9px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:'Inter',sans-serif;transition:all .2s;}
+.btn-teal{background:var(--teal);color:#080f1e;}
+.btn-teal:hover{background:#22d3ee;transform:scale(1.02);}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--slate);}
+.btn-outline:hover{border-color:var(--teal);color:var(--teal);background:var(--tglow);}
+.r{color:var(--teal);font-weight:600;}.o{color:var(--gold);font-weight:600;}.c{color:var(--purple);font-weight:600;}.t{color:var(--orange);font-weight:600;}
+.scroll{overflow-y:auto;flex:1;}
+.scroll::-webkit-scrollbar{width:3px;}.scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* S1 cover */
+.cover{flex:1;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center;padding:0 48px 56px;}
+.c-eye{font-size:10px;font-weight:700;color:var(--teal);letter-spacing:.22em;text-transform:uppercase;margin-bottom:14px;}
+.c-h{font-family:'Space Grotesk',sans-serif;font-size:clamp(38px,5.5vw,66px);font-weight:800;line-height:1.08;margin-bottom:14px;}
+.c-h span{color:var(--teal);}
+.c-lead{font-size:14px;color:var(--slate);line-height:1.75;max-width:460px;margin-bottom:26px;}
+.wyd{display:flex;flex-direction:column;gap:9px;margin-bottom:30px;}
+.wyd-i{display:flex;align-items:center;gap:10px;font-size:12px;color:#CBD5E1;}
+.wyd-ic{width:28px;height:28px;border-radius:8px;background:var(--tglow);border:1px solid rgba(6,182,212,.3);display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+.c-cta{display:flex;gap:10px;flex-wrap:wrap;}
+.orb-wrap{display:flex;flex-direction:column;align-items:center;gap:24px;}
+.orb{width:210px;height:210px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#1a2f55,var(--bg));border:1px solid rgba(6,182,212,.25);display:flex;align-items:center;justify-content:center;font-size:76px;animation:float 4s ease-in-out infinite;box-shadow:0 0 80px rgba(6,182,212,.1);position:relative;}
+.orb::after{content:'';position:absolute;inset:-14px;border-radius:50%;border:1px dashed rgba(6,182,212,.2);animation:spin 18s linear infinite;}
+.live-chip{display:flex;align-items:center;gap:7px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:20px;padding:7px 14px;font-size:11px;color:var(--green);font-weight:600;}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+.cstats{display:flex;gap:28px;}
+.cstat-n{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:800;color:var(--teal);}
+.cstat-l{font-size:9px;color:var(--dim);font-weight:500;}
+
+/* S2 chat panels */
+.s2g{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.chat-panel{display:flex;flex-direction:column;gap:10px;}
+.c-lbl{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:8px;text-align:center;}
+.lbl-bad{color:var(--red);background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);}
+.lbl-good{color:var(--green);background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);}
+.chat-win{background:#050d18;border:1px solid var(--border);border-radius:12px;flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.chat-top{display:flex;align-items:center;gap:8px;padding:9px 13px;background:#0a1626;border-bottom:1px solid var(--border);}
+.chat-msgs{flex:1;padding:12px;display:flex;flex-direction:column;gap:9px;overflow-y:auto;}
+.msg{max-width:85%;padding:9px 12px;border-radius:10px;font-size:11.5px;line-height:1.55;}
+.msg-u{background:rgba(6,182,212,.15);border:1px solid rgba(6,182,212,.2);align-self:flex-end;color:var(--white);}
+.msg-a{background:var(--card2);border:1px solid var(--border);align-self:flex-start;color:#CBD5E1;}
+.msg-a.bad-a{border-color:rgba(239,68,68,.2);background:rgba(239,68,68,.05);}
+.msg-lbl{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;}
+.lbl-u{color:var(--teal);text-align:right;}.lbl-a{color:var(--slate);}
+.res-bar{margin-top:6px;padding:8px 12px;border-radius:8px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:7px;}
+.rb-bad{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:var(--red);}
+.rb-good{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);color:var(--green);}
+.insight{margin-top:8px;padding:10px 14px;background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.2);border-radius:10px;font-size:11px;color:#CBD5E1;line-height:1.5;}
+
+/* S3 platform picker */
+.pp-grid{flex:1;display:grid;grid-template-columns:1fr 1.4fr;gap:20px;align-items:start;}
+.task-item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:11px;padding:12px 16px;cursor:pointer;transition:all .2s;margin-bottom:8px;}
+.task-item:hover,.task-item.sel{border-color:rgba(6,182,212,.5);background:rgba(6,182,212,.07);}
+.task-item.sel{border-color:var(--teal);}
+.ti-arr{font-size:12px;color:var(--teal);opacity:0;}
+.task-item.sel .ti-arr{opacity:1;}
+.pr{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;min-height:300px;}
+.pr-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;height:280px;gap:10px;color:var(--dim);}
+.pr-tool{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px;}
+.rnk{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0;}
+.r1{background:var(--gold);color:#080f1e;}.r2,.r3{background:var(--card);border:1px solid var(--border);color:var(--slate);}
+
+/* S4 ROCT builder */
+.roct-layout{flex:1;display:grid;grid-template-columns:1fr 1.1fr;gap:20px;align-items:start;}
+.roct-card{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;transition:all .2s;margin-bottom:10px;}
+.roct-letter{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:800;flex-shrink:0;}
+.builder-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:12px;}
+.field-group{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.fl{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px;display:block;}
+.prompt-out{background:#050d18;border:1px solid var(--border);border-radius:10px;padding:13px 15px;display:none;margin-top:10px;}
+.prompt-out.show{display:block;}
+.prompt-out-lbl{font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.12em;text-transform:uppercase;margin-bottom:7px;display:block;}
+.prompt-out-text{font-size:12px;line-height:1.65;color:#CBD5E1;font-family:'JetBrains Mono',monospace;}
+
+/* S5 arena */
+.arena{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start;}
+.stabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;}
+.stab{padding:6px 12px;border-radius:8px;border:1px solid var(--border);font-size:10px;font-weight:600;color:var(--slate);cursor:pointer;transition:all .2s;}
+.stab:hover,.stab.active{border-color:var(--teal);color:var(--teal);background:var(--tglow);}
+.scen-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.scen-brief{font-size:11.5px;color:var(--slate);line-height:1.6;margin-bottom:14px;padding:10px 13px;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.15);border-radius:8px;display:none;}
+.arena-inputs{display:flex;flex-direction:column;gap:8px;display:none;}
+.ai-panel{background:#050d18;border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;}
+.ai-top{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:#0a1626;border-bottom:1px solid var(--border);}
+.ai-body{flex:1;padding:14px;font-size:11.5px;line-height:1.7;color:#CBD5E1;overflow-y:auto;min-height:200px;}
+.qm{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:13px 16px;margin-top:10px;display:none;}
+.qm-bar-wrap{background:rgba(255,255,255,.05);border-radius:4px;height:8px;overflow:hidden;margin-bottom:6px;}
+.qm-bar{height:100%;border-radius:4px;transition:width .6s ease;background:linear-gradient(90deg,var(--red),var(--gold),var(--green));}
+
+/* S6 BVA */
+.bva-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.bva-tab{padding:7px 14px;border-radius:8px;border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--slate);cursor:pointer;transition:all .2s;}
+.bva-tab.active{border-color:var(--teal);color:var(--teal);background:var(--tglow);}
+.bva-panel{display:none;flex:1;flex-direction:column;gap:10px;}
+.bva-panel.show{display:flex;}
+.bva-main{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;}
+.bva-col{display:flex;flex-direction:column;gap:8px;}
+.bva-head{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:8px 13px;border-radius:8px;display:flex;align-items:center;gap:6px;}
+.bva-head.bad{color:var(--red);background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);}
+.bva-head.good{color:var(--green);background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.18);}
+.bva-pbox{background:#050d18;border:1px solid var(--border);border-radius:9px;padding:12px 14px;}
+.bva-obox{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:12px 14px;flex:1;}
+.bva-lbl{font-size:8.5px;font-weight:700;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;}
+.bva-txt{font-size:11px;color:#CBD5E1;line-height:1.6;}
+.bva-txt.go{color:#D1FAE5;}
+.verdict{display:flex;align-items:center;gap:8px;padding:8px 13px;border-radius:9px;font-size:11px;font-weight:600;}
+.verdict.bad{background:rgba(239,68,68,.07);color:var(--red);border:1px solid rgba(239,68,68,.15);}
+.verdict.good{background:rgba(16,185,129,.07);color:var(--green);border:1px solid rgba(16,185,129,.15);}
+.takeaway{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.18);border-radius:10px;padding:10px 14px;font-size:11.5px;color:#CBD5E1;line-height:1.55;}
+
+/* S7 connectors */
+.conn3{flex:1;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+.conn-sec{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:15px;}
+.conn-sec-h{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px;}
+.step-row{display:flex;gap:11px;align-items:flex-start;padding-bottom:11px;border-bottom:1px solid var(--border);margin-bottom:11px;}
+.step-row.last{padding-bottom:0;border-bottom:none;margin-bottom:0;}
+.step-n{width:24px;height:24px;border-radius:50%;background:rgba(6,182,212,.15);border:1px solid rgba(6,182,212,.3);color:var(--teal);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.expl-item{background:var(--card2);border:1px solid var(--border);border-radius:9px;padding:10px 12px;margin-bottom:8px;}
+.expl-item:last-child{margin-bottom:0;}
+.mock-item{display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:7px;margin-bottom:5px;}
+.mock-item:last-child{margin-bottom:0;}
+.demo-prompt-row{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;cursor:pointer;margin-bottom:5px;transition:border-color .2s;}
+.demo-prompt-row:hover{border-color:rgba(6,182,212,.4);}
+.demo-prompt-row:last-child{margin-bottom:0;}
+
+/* S8 quiz */
+.quiz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.qcard{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .2s;}
+.qcard:hover{border-color:var(--border2);transform:translateY(-2px);}
+.qcard.correct{border-color:var(--green);background:rgba(16,185,129,.07);}
+.qcard.wrong{border-color:var(--red);background:rgba(239,68,68,.07);}
+.qnum{font-size:9px;font-weight:700;color:var(--dim);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px;}
+.qsc{font-size:12px;color:#CBD5E1;line-height:1.55;margin-bottom:10px;}
+.qopts{display:flex;gap:8px;}
+.qopt{flex:1;padding:8px;border-radius:8px;border:1px solid var(--border);font-size:11px;font-weight:600;cursor:pointer;text-align:center;transition:all .2s;background:none;color:var(--slate);font-family:'Inter',sans-serif;}
+.qopt:hover{border-color:var(--teal);color:var(--teal);}
+.qopt.do{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.08);}
+.qopt.dont{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.08);}
+.qfb{display:none;margin-top:8px;padding:8px 11px;border-radius:8px;font-size:11px;line-height:1.5;}
+.qfb.show{display:block;}
+.qfb.ok{background:rgba(16,185,129,.08);color:#A7F3D0;border:1px solid rgba(16,185,129,.2);}
+.qfb.no{background:rgba(239,68,68,.08);color:#FECACA;border:1px solid rgba(239,68,68,.2);}
+.score-row{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 20px;margin-top:12px;}
+.score-n{font-family:'Space Grotesk',sans-serif;font-size:28px;font-weight:800;color:var(--teal);}
+.score-bw{flex:1;background:rgba(255,255,255,.05);border-radius:4px;height:7px;overflow:hidden;}
+.score-b{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--teal2),var(--teal));transition:width .6s ease;}
+
+/* S9 cheat sheet */
+.final{flex:1;display:grid;grid-template-columns:1.1fr .9fr;gap:20px;}
+.cs{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.cs-hd{background:linear-gradient(90deg,rgba(6,182,212,.15),rgba(139,92,246,.1));padding:14px 18px;border-bottom:1px solid var(--border);}
+.cs-body{padding:14px 18px;display:flex;flex-direction:column;gap:11px;}
+.cs-sec-lbl{font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid var(--border);display:block;}
+.cs-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;}
+.cs-k{font-size:11px;color:var(--slate);}
+.cs-v{font-size:11px;font-weight:600;color:var(--white);}
+.cs-tpl{background:#050d18;border:1px solid var(--border);border-radius:9px;padding:12px 14px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#a8d8ea;line-height:1.7;}
+.next-col{display:flex;flex-direction:column;gap:10px;}
+.nsc{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;transition:all .2s;}
+.nsc:hover{transform:translateX(5px);border-color:rgba(6,182,212,.4);}
+.nsc-when{font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px;}
+.nsc-text{font-size:12px;color:#CBD5E1;line-height:1.45;}
+.closing{background:linear-gradient(135deg,rgba(6,182,212,.1),rgba(26,47,85,.6));border:1px solid rgba(6,182,212,.25);border-radius:14px;padding:20px;text-align:center;}
+.closing-emoji{font-size:40px;display:block;margin-bottom:10px;animation:float 3s ease-in-out infinite;}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- S1 COVER -->
+<div class="slide" id="s1">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">MIS Team Training 2025</span></div><div class="chrome-r"><span class="badge bg-green">Hands-On Session</span></div></div>
+  <div class="cover">
+    <div>
+      <p class="c-eye a1">Made-Ups Unit · All Skill Levels</p>
+      <h1 class="c-h a2">AI that actually<br><span>does your work</span></h1>
+      <p class="c-lead a3">Not a lecture. Not slides full of definitions.<br><strong style="color:var(--white)">A session where you type, try, and walk away with prompts you can use tomorrow.</strong></p>
+      <div class="wyd a4">
+        <div class="wyd-i"><div class="wyd-ic">🧪</div>Try AI live on real tasks from your job</div>
+        <div class="wyd-i"><div class="wyd-ic">⚙️</div>Learn ROCT — 4 steps to better AI answers</div>
+        <div class="wyd-i"><div class="wyd-ic">🔗</div>See Claude Connectors talk to Gmail and Drive</div>
+        <div class="wyd-i"><div class="wyd-ic">📋</div>Leave with a cheat sheet you can use every day</div>
+      </div>
+      <div class="c-cta a5">
+        <button class="btn btn-teal" onclick="goTo(1)">Start Hands-On →</button>
+        <a class="btn btn-outline" href="https://claude.ai" target="_blank">Open claude.ai now ↗</a>
+      </div>
+    </div>
+    <div class="orb-wrap a3">
+      <div class="orb">🤖</div>
+      <div class="live-chip"><div class="ldot"></div>Interactive · Try as you go</div>
+      <div class="cstats">
+        <div><div class="cstat-n">9</div><div class="cstat-l">Slides</div></div>
+        <div><div class="cstat-n">5+</div><div class="cstat-l">Live Exercises</div></div>
+        <div><div class="cstat-n">∞</div><div class="cstat-l">Real Prompts</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S2 FEEL THE DIFFERENCE -->
+<div class="slide" id="s2">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">Feel the Difference First</span></div><div class="chrome-r"><span class="badge bg-gold">No theory. Just results.</span></div></div>
+  <div class="body">
+    <div class="sh a1">Same task. Different prompt. Totally different result.</div>
+    <p class="ss a2">Before we explain anything — just read these two conversations.</p>
+    <div class="s2g a3">
+      <div class="chat-panel">
+        <div class="c-lbl lbl-bad">What most people type</div>
+        <div class="chat-win">
+          <div class="chat-top"><span style="font-size:14px;">🤖</span><span style="font-size:11px;font-weight:600;color:var(--white);margin-left:4px;">Claude</span><span style="font-size:9px;color:var(--green);margin-left:auto;">● online</span></div>
+          <div class="chat-msgs">
+            <div><div class="msg-lbl lbl-u">You</div><div class="msg msg-u">Write an email about the project delay</div></div>
+            <div><div class="msg-lbl lbl-a">Claude</div><div class="msg msg-a bad-a">Subject: Project Update<br><br>Hi Team,<br><br>I wanted to let you know that our project is experiencing a delay. We are working to resolve the issue and will provide updates.<br><br>Sorry for any inconvenience.<br><br>Regards</div></div>
+          </div>
+        </div>
+        <div class="res-bar rb-bad">Generic. You would still have to rewrite the whole thing.</div>
+      </div>
+      <div class="chat-panel">
+        <div class="c-lbl lbl-good">What you will type after today</div>
+        <div class="chat-win">
+          <div class="chat-top"><span style="font-size:14px;">🤖</span><span style="font-size:11px;font-weight:600;color:var(--white);margin-left:4px;">Claude</span><span style="font-size:9px;color:var(--green);margin-left:auto;">● online</span></div>
+          <div class="chat-msgs">
+            <div><div class="msg-lbl lbl-u">You</div><div class="msg msg-u">You are a project manager. Write a client email: our ERP rollout is delayed 2 weeks due to vendor issues. Revised date is March 28. Under 120 words, professional tone, end with confidence.</div></div>
+            <div><div class="msg-lbl lbl-a">Claude</div><div class="msg msg-a">Subject: ERP Rollout — Revised Timeline<br><br>Dear [Client],<br><br>I want to be transparent: due to an unexpected issue with our vendor, the ERP go-live has moved to <strong>March 28</strong>.<br><br>All data and configurations are fully intact — this delay is limited to the vendor handoff. We have daily escalation calls in place and are confident in the new timeline.<br><br>I will send a detailed milestone update by Friday.<br><br>Best regards</div></div>
+          </div>
+        </div>
+        <div class="res-bar rb-good">Ready to send. Saved 15 minutes of drafting.</div>
+      </div>
+    </div>
+    <div class="insight a4"><strong style="color:var(--gold)">The only difference?</strong> The second prompt told AI who to be, what to write, what the situation is, and what format to use. That is the entire skill. Today you learn exactly how to do this every time.</div>
+  </div>
+</div>
+
+<!-- S3 PLATFORM PICKER -->
+<div class="slide" id="s3">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">Which AI Should I Use?</span></div><div class="chrome-r"><span class="badge bg-teal">Interactive Tool</span></div></div>
+  <div class="body">
+    <div class="sh a1">Pick your task — get your tool</div>
+    <p class="ss a2">Click what you actually need to do. We will tell you which AI to open.</p>
+    <div class="pp-grid a3">
+      <div id="task-list"></div>
+      <div class="pr" id="pr-panel">
+        <div class="pr-empty" id="pr-empty"><div style="font-size:40px;">👆</div><div style="font-size:12px;">Select a task on the left</div></div>
+        <div id="pr-content" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S4 ROCT BUILDER -->
+<div class="slide" id="s4">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">The ROCT Method</span></div><div class="chrome-r"><span class="badge bg-teal">Build Your Prompt Live</span></div></div>
+  <div class="body">
+    <div class="sh a1">4 things every good AI prompt needs</div>
+    <p class="ss a2">Fill in the boxes on the right. Your prompt builds itself in real time.</p>
+    <div class="roct-layout a3">
+      <div>
+        <div class="roct-card"><div class="roct-letter" style="background:rgba(6,182,212,.12);color:var(--teal);">R</div><div><div style="font-size:9px;font-weight:700;color:var(--slate);letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px;">Role</div><div style="font-size:12px;font-weight:600;color:var(--white);">Tell AI who to be</div><div style="font-size:10px;color:var(--dim);font-style:italic;margin-top:2px;">"You are an expert HR manager..."</div></div></div>
+        <div class="roct-card"><div class="roct-letter" style="background:rgba(245,158,11,.12);color:var(--gold);">O</div><div><div style="font-size:9px;font-weight:700;color:var(--slate);letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px;">Objective</div><div style="font-size:12px;font-weight:600;color:var(--white);">What should it produce?</div><div style="font-size:10px;color:var(--dim);font-style:italic;margin-top:2px;">"Write a 3-paragraph summary..."</div></div></div>
+        <div class="roct-card"><div class="roct-letter" style="background:rgba(139,92,246,.12);color:var(--purple);">C</div><div><div style="font-size:9px;font-weight:700;color:var(--slate);letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px;">Context</div><div style="font-size:12px;font-weight:600;color:var(--white);">Give it the background</div><div style="font-size:10px;color:var(--dim);font-style:italic;margin-top:2px;">"We are a textile firm in Tiruppur..."</div></div></div>
+        <div class="roct-card"><div class="roct-letter" style="background:rgba(249,115,22,.12);color:var(--orange);">T</div><div><div style="font-size:9px;font-weight:700;color:var(--slate);letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px;">Task</div><div style="font-size:12px;font-weight:600;color:var(--white);">Exact format + length</div><div style="font-size:10px;color:var(--dim);font-style:italic;margin-top:2px;">"Bullet points, max 5, plain English"</div></div></div>
+        <div style="padding:11px 14px;background:rgba(6,182,212,.06);border:1px solid rgba(6,182,212,.18);border-radius:10px;font-size:11px;color:#CBD5E1;line-height:1.6;">You do not need all 4 every time. But the more you include, the better the answer. Start with R + O and add C + T to level up.</div>
+      </div>
+      <div>
+        <div class="builder-card">
+          <div style="font-size:13px;font-weight:700;color:var(--teal);margin-bottom:3px;">Prompt Builder — Try It Now</div>
+          <div style="font-size:11px;color:var(--slate);margin-bottom:14px;">Fill in any boxes. Your full prompt appears below.</div>
+          <div class="field-group">
+            <div><span class="fl" style="color:var(--teal);">R — Role</span><input class="inp" id="r" placeholder="expert accountant" oninput="buildLive()"/></div>
+            <div><span class="fl" style="color:var(--gold);">O — Objective</span><input class="inp" id="o" placeholder="write a payment reminder" oninput="buildLive()"/></div>
+          </div>
+          <div class="field-group">
+            <div><span class="fl" style="color:var(--purple);">C — Context</span><textarea class="inp" id="c" rows="2" placeholder="invoice #142, overdue 15 days, client is ABC Ltd" oninput="buildLive()"></textarea></div>
+            <div><span class="fl" style="color:var(--orange);">T — Task</span><textarea class="inp" id="t" rows="2" placeholder="3 sentences, firm but polite" oninput="buildLive()"></textarea></div>
+          </div>
+          <div class="prompt-out" id="prompt-out">
+            <span class="prompt-out-lbl">Your ROCT Prompt:</span>
+            <div class="prompt-out-text" id="prompt-text"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;" id="copy-row" style="display:none;">
+            <button class="btn btn-teal" onclick="copyPrompt()" style="padding:8px 16px;font-size:11px;">Copy and Paste into Claude</button>
+            <button class="btn btn-outline" onclick="clearBuilder()" style="padding:8px 14px;font-size:11px;">Clear</button>
+            <span id="copied-note" style="font-size:10px;color:var(--green);font-weight:600;display:none;align-items:center;">Copied!</span>
+          </div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;">
+          <div style="font-size:11px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px;">Quick-Start Templates</div>
+          <div style="display:flex;flex-direction:column;gap:7px;" id="templates"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S5 PRACTICE ARENA -->
+<div class="slide" id="s5">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">Practice Arena</span></div><div class="chrome-r"><span class="badge bg-green">Write, Get Response, See Score</span></div></div>
+  <div class="body">
+    <div class="sh a1">Your turn — write a real prompt</div>
+    <p class="ss a2">Pick a scenario. Write using ROCT. See the AI response and your quality score.</p>
+    <div class="arena a3">
+      <div>
+        <div class="stabs" id="stabs"></div>
+        <div class="scen-box">
+          <div style="font-size:13px;font-weight:700;color:var(--white);margin-bottom:6px;" id="scen-title">Select a scenario above</div>
+          <div class="scen-brief" id="scen-brief"></div>
+          <div class="arena-inputs" id="arena-inputs">
+            <div><span style="font-size:9px;font-weight:700;color:var(--teal);letter-spacing:.12em;text-transform:uppercase;margin-bottom:4px;display:block;">Your Prompt (use ROCT!):</span><textarea class="inp" id="arena-prompt" rows="4" placeholder="You are a... Write a... Context:... Format as..."></textarea></div>
+            <button class="btn btn-teal" onclick="runArena()" style="width:100%;">Get AI Response</button>
+          </div>
+        </div>
+        <div class="qm" id="qm">
+          <div style="font-size:9.5px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">Prompt Quality Score</div>
+          <div class="qm-bar-wrap"><div class="qm-bar" id="qm-bar" style="width:0%"></div></div>
+          <div style="font-size:10.5px;color:var(--slate);" id="qm-tips"></div>
+        </div>
+      </div>
+      <div class="ai-panel">
+        <div class="ai-top"><span style="font-size:11px;font-weight:600;color:var(--white);">🤖 Claude Response</span><span style="font-size:9px;color:var(--green);" id="arena-status">Waiting...</span></div>
+        <div class="ai-body" id="arena-body"><span style="color:var(--dim);font-style:italic;">Your AI response will appear here.</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S6 BEFORE VS AFTER -->
+<div class="slide" id="s6">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">Real Outputs Before vs After</span></div><div class="chrome-r"><span class="badge bg-gold">4 Work Scenarios</span></div></div>
+  <div class="body">
+    <div class="sh a1">See exactly what changes when you use ROCT</div>
+    <div class="bva-tabs a2" id="bva-tabs"></div>
+    <div id="bva-panels" style="flex:1;display:flex;flex-direction:column;"></div>
+  </div>
+</div>
+
+<!-- S7 CONNECTORS -->
+<div class="slide" id="s7">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">Claude Connectors — From Zero</span></div><div class="chrome-r"><span class="badge bg-teal">What they are · How to set up · Try it</span></div></div>
+  <div class="body">
+    <div class="sh a1">Claude can work inside your apps — here is how to actually do it</div>
+    <p class="ss a2">No IT team. No coding. If you can log into Google, you can do this in 2 minutes.</p>
+    <div class="conn3 a3">
+
+      <!-- COL 1: What + Tool explainers -->
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="conn-sec">
+          <div class="conn-sec-h" style="color:var(--teal);">What is a Connector?</div>
+          <div style="display:flex;flex-direction:column;gap:9px;">
+            <div style="display:flex;gap:9px;align-items:flex-start;"><div style="font-size:18px;flex-shrink:0;">❌</div><div style="font-size:11px;color:#CBD5E1;line-height:1.55;"><strong style="color:var(--white);">Without:</strong> You copy-paste emails into Claude manually. Claude only sees what you paste.</div></div>
+            <div style="display:flex;gap:9px;align-items:flex-start;"><div style="font-size:18px;flex-shrink:0;">✅</div><div style="font-size:11px;color:#CBD5E1;line-height:1.55;"><strong style="color:var(--white);">With Connector:</strong> Claude reads your inbox directly. Just ask what needs attention.</div></div>
+            <div style="display:flex;gap:9px;align-items:flex-start;"><div style="font-size:18px;flex-shrink:0;">🔒</div><div style="font-size:11px;color:#CBD5E1;line-height:1.55;"><strong style="color:var(--white);">Safe?</strong> Yes. You approve each connection. Claude reads only when you ask it to.</div></div>
+          </div>
+        </div>
+        <div class="conn-sec" style="flex:1;">
+          <div class="conn-sec-h" style="color:var(--gold);">What even is Slack / Jira?</div>
+          <div id="explainer-list"></div>
+          <div style="padding:9px 12px;background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.18);border-radius:9px;font-size:10.5px;color:#CBD5E1;line-height:1.55;">
+            Start with <strong style="color:var(--white);">Gmail + Drive</strong> first. Those two save 30+ min/day for most people. Add others only if your company already uses them.
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 2: Step-by-step setup -->
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="conn-sec" style="flex:1;">
+          <div class="conn-sec-h" style="color:var(--teal);">How to set up Gmail Connector (2 min)</div>
+          <div id="step-list"></div>
+          <div style="margin-top:12px;background:#050d18;border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+            <div style="padding:6px 11px;background:#0a1626;border-bottom:1px solid var(--border);font-size:9px;font-weight:700;color:var(--dim);letter-spacing:.1em;">WHAT CLAUDE.AI SETTINGS LOOKS LIKE</div>
+            <div style="padding:10px;display:flex;flex-direction:column;gap:5px;" id="mock-ui"></div>
+          </div>
+          <div style="margin-top:10px;padding:10px 12px;background:rgba(6,182,212,.07);border:1px solid rgba(6,182,212,.18);border-radius:9px;">
+            <div style="font-size:9.5px;font-weight:700;color:var(--teal);margin-bottom:4px;">Official guides:</div>
+            <a href="https://support.claude.ai/hc/en-us/articles/27540186949908" target="_blank" style="font-size:10.5px;color:var(--teal);display:block;margin-bottom:3px;text-decoration:none;font-weight:600;">Anthropic: How to use Connectors</a>
+            <a href="https://www.youtube.com/results?search_query=claude+ai+connectors+gmail+setup" target="_blank" style="font-size:10.5px;color:var(--slate);text-decoration:none;">YouTube: search "claude connectors gmail setup"</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- COL 3: Demo -->
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="conn-sec" style="flex:1;display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <div class="conn-sec-h" style="color:var(--teal);margin-bottom:4px;">Try the demo — click a tool:</div>
+            <div style="font-size:10.5px;color:var(--slate);margin-bottom:8px;">See what Claude actually returns</div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;" id="demo-btns"></div>
+          </div>
+          <div style="background:#050d18;border:1px solid var(--border);border-radius:10px;flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;">
+            <div style="display:flex;align-items:center;gap:7px;padding:7px 12px;background:#0a1626;border-bottom:1px solid var(--border);flex-shrink:0;">
+              <span style="font-size:12px;">🤖</span>
+              <span style="font-size:10px;font-weight:600;color:var(--white);">Claude</span>
+              <span style="font-size:9px;color:var(--green);margin-left:auto;" id="demo-status">pick a tool</span>
+            </div>
+            <div style="padding:8px;border-bottom:1px solid var(--border);flex-shrink:0;" id="demo-prompts">
+              <div style="font-size:10px;color:var(--dim);font-style:italic;padding:3px 5px;">Select a tool above to see prompts</div>
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:10px;font-size:11px;color:#CBD5E1;line-height:1.65;" id="demo-resp">
+              <span style="color:var(--dim);font-style:italic;">Response appears here</span>
+            </div>
+          </div>
+          <div style="padding:10px 12px;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.18);border-radius:9px;">
+            <div style="font-size:9.5px;font-weight:700;color:var(--green);margin-bottom:4px;">First prompt to try (everyone):</div>
+            <div style="font-size:11px;color:#CBD5E1;font-style:italic;line-height:1.5;">Summarise my 5 most recent emails and tell me which one needs a reply today</div>
+            <div style="font-size:10px;color:var(--slate);margin-top:3px;">Connect Gmail first, paste this into Claude, done.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S8 QUIZ -->
+<div class="slide" id="s8">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">Smart Habits Quiz</span></div><div class="chrome-r"><span class="badge bg-gold">Test Your Instincts</span></div></div>
+  <div class="body">
+    <div class="sh a1">Would you do this? Should you?</div>
+    <p class="ss a2">4 real scenarios. Click DO or DONT. Learn from each one.</p>
+    <div class="a3">
+      <div class="quiz-grid" id="quiz-cards"></div>
+      <div class="score-row">
+        <div><div class="score-n" id="score-n">0/4</div><div style="font-size:11px;color:var(--slate);">Correct</div></div>
+        <div style="flex:1;"><div class="score-bw"><div class="score-b" id="score-b" style="width:0%"></div></div><div style="font-size:10px;color:var(--slate);margin-top:4px;" id="score-msg">Answer all 4 questions above</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- S9 CHEAT SHEET -->
+<div class="slide" id="s9">
+  <div class="chrome"><div class="chrome-l"><div class="dot"></div><span class="chrome-title">Your AI Cheat Sheet</span></div><div class="chrome-r"><span class="badge bg-green">Take This With You</span></div></div>
+  <div class="body">
+    <div class="sh a1">Everything you need — one page</div>
+    <p class="ss a2">Screenshot this. Share it. Use it every day.</p>
+    <div class="final a3">
+      <div class="cs">
+        <div class="cs-hd"><div style="font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:800;">AI Quick Reference — MIS Team</div><div style="font-size:10px;color:var(--slate);margin-top:2px;">claude.ai · chat.openai.com · gemini.google.com · perplexity.ai</div></div>
+        <div class="cs-body">
+          <div><span class="cs-sec-lbl">ROCT Prompt Template</span>
+            <div class="cs-tpl"><span style="color:var(--teal);">You are a [role / expert].</span><br><span style="color:var(--gold);">Write / Create / Explain [what you want]</span><br><span style="color:var(--purple);">Context: [relevant details about your situation].</span><br><span style="color:var(--orange);">Format: [bullets/table/email]. Length: [under X words].</span></div>
+          </div>
+          <div><span class="cs-sec-lbl">Which Tool to Use</span>
+            <div class="cs-row"><span class="cs-k">Long doc / deep reasoning</span><span class="cs-v">Claude</span></div>
+            <div class="cs-row"><span class="cs-k">Google Docs / Gmail</span><span class="cs-v">Gemini</span></div>
+            <div class="cs-row"><span class="cs-k">Word / Excel / Teams</span><span class="cs-v">Copilot</span></div>
+            <div class="cs-row"><span class="cs-k">Verified web search</span><span class="cs-v">Perplexity</span></div>
+            <div class="cs-row"><span class="cs-k">Creative / general use</span><span class="cs-v">ChatGPT</span></div>
+          </div>
+          <div><span class="cs-sec-lbl">Golden Rules</span>
+            <div class="cs-row"><span class="cs-k">Always review before sending</span><span class="cs-v" style="color:var(--green);">Always</span></div>
+            <div class="cs-row"><span class="cs-k">Iterate if first answer is off</span><span class="cs-v" style="color:var(--green);">Always</span></div>
+            <div class="cs-row"><span class="cs-k">Never paste passwords or client PII</span><span class="cs-v" style="color:var(--red);">Never</span></div>
+            <div class="cs-row"><span class="cs-k">Do not trust facts blindly</span><span class="cs-v" style="color:var(--red);">Verify</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="next-col">
+        <div class="nsc"><div style="font-size:26px;">🚀</div><div><div class="nsc-when">Today</div><div class="nsc-text">Use ROCT on <strong style="color:var(--white)">one real task</strong> right now</div></div></div>
+        <div class="nsc"><div style="font-size:26px;">🔁</div><div><div class="nsc-when">This Week</div><div class="nsc-text">Replace <strong style="color:var(--white)">one repetitive task</strong> with an AI draft</div></div></div>
+        <div class="nsc"><div style="font-size:26px;">👥</div><div><div class="nsc-when">Team</div><div class="nsc-text">Share your <strong style="color:var(--white)">best prompt</strong> — what worked, what surprised you</div></div></div>
+        <div class="nsc"><div style="font-size:26px;">⚙️</div><div><div class="nsc-when">This Month</div><div class="nsc-text">Enable <strong style="color:var(--white)">Gmail + Drive Connectors</strong> in Claude</div></div></div>
+        <div class="closing">
+          <span class="closing-emoji">🌟</span>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;color:var(--white);line-height:1.4;margin-bottom:6px;">AI is a skill.<br>You just <span style="color:var(--teal)">started learning it.</span></div>
+          <div style="font-size:11px;color:var(--slate);line-height:1.6;margin-bottom:10px;">The people who benefit most are not the most technical. They are the ones who start soonest.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+</div>
+<div id="nav">
+  <button class="nav-btn" id="btn-prev" onclick="prev()" disabled><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>Previous</button>
+  <div class="pip-wrap"><span class="pip-counter" id="pip-counter">1 / 9</span><div class="pips" id="pips"></div></div>
+  <button class="nav-btn" id="btn-next" onclick="next()">Next<svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+</div>
+
+<script>
+// ── DECK ──────────────────────────────────────────────────────────
+var TOTAL = 9, cur = 0, prev_i = -1;
+var pipsEl = document.getElementById('pips');
+for(var pi=0;pi<TOTAL;pi++){var pd=document.createElement('div');pd.className='pip';pd.setAttribute('data-i',pi);pd.onclick=function(){goTo(parseInt(this.getAttribute('data-i')));};pipsEl.appendChild(pd);}
+function goTo(idx){if(idx<0||idx>=TOTAL)return;var all=document.querySelectorAll('.slide');all.forEach(function(s){s.classList.remove('active','exit');});if(prev_i>=0&&prev_i!==idx){var old=document.getElementById('s'+(prev_i+1));if(old){old.classList.add('exit');setTimeout(function(){if(old)old.classList.remove('exit');},420);}}prev_i=cur;cur=idx;var ns=document.getElementById('s'+(cur+1));if(ns)ns.classList.add('active');updateNav();}
+function next(){goTo(cur+1);}function prev(){goTo(cur-1);}
+function updateNav(){document.getElementById('pip-counter').textContent=(cur+1)+' / '+TOTAL;document.getElementById('btn-prev').disabled=cur===0;document.getElementById('btn-next').disabled=cur===TOTAL-1;pipsEl.querySelectorAll('.pip').forEach(function(p,i){p.className='pip';if(i===cur)p.classList.add('on');else if(i<cur)p.classList.add('done');});}
+function isTyping(){var t=document.activeElement;return t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable);}
+document.addEventListener('keydown',function(e){
+  if(isTyping()) return;
+  if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next();}
+  if(e.key==='ArrowLeft'){e.preventDefault();prev();}
+});
+goTo(0);
+
+// ── S3 PLATFORM PICKER ────────────────────────────────────────────
+var tasks=[
+  {icon:'📧',title:'Draft an email or document',sub:'Writing, reports, meeting notes',
+   tools:[{r:1,icon:'🟠',name:'Claude',reason:'Best for professional writing and long documents',url:'claude.ai'},{r:2,icon:'🟢',name:'ChatGPT',reason:'Great for emails and creative writing',url:'chat.openai.com'},{r:3,icon:'🔵',name:'Gemini',reason:'Good if you are already in Google Docs',url:'gemini.google.com'}],
+   tip:'Use Claude for anything you would sign your name to. It gives the most polished writing.'},
+  {icon:'🔍',title:'Research and fact-check',sub:'Verified information with sources',
+   tools:[{r:1,icon:'🟣',name:'Perplexity',reason:'Real-time web search with citations shown',url:'perplexity.ai'},{r:2,icon:'🔵',name:'Gemini',reason:'Good web access, integrated with Google Search',url:'gemini.google.com'},{r:3,icon:'🟢',name:'ChatGPT',reason:'Good for synthesis, verify facts independently',url:'chat.openai.com'}],
+   tip:'For anything factual you will quote or share, use Perplexity — it shows exactly where each claim comes from.'},
+  {icon:'📊',title:'Work inside Excel or Word',sub:'Spreadsheet formulas, document formatting',
+   tools:[{r:1,icon:'🟩',name:'Copilot',reason:'Lives inside Office — works directly on your files',url:'copilot.microsoft.com'},{r:2,icon:'🟢',name:'ChatGPT',reason:'Explain formulas, write code, suggest structure',url:'chat.openai.com'},{r:3,icon:'🟠',name:'Claude',reason:'Excellent at explaining complex data in plain language',url:'claude.ai'}],
+   tip:'Copilot is the only AI that can actually read and edit your Excel files. Others can explain and suggest.'},
+  {icon:'🔗',title:'Work inside Gmail or Google Drive',sub:'Emails, Docs, Sheets, summarise files',
+   tools:[{r:1,icon:'🔵',name:'Gemini',reason:'Native in Google Workspace — reads your Drive files',url:'gemini.google.com'},{r:2,icon:'🟠',name:'Claude',reason:'With Connectors, reads Drive and Gmail for you',url:'claude.ai'},{r:3,icon:'🟢',name:'ChatGPT',reason:'Paste content in manually, no native integration',url:'chat.openai.com'}],
+   tip:'Gemini is built into Google — no copy-pasting. Claude Connectors adds the same power to claude.ai.'},
+  {icon:'💡',title:'Brainstorm ideas and planning',sub:'Meeting agendas, project plans, naming',
+   tools:[{r:1,icon:'🟢',name:'ChatGPT',reason:'Excellent creative brainstorming, wide range of ideas',url:'chat.openai.com'},{r:2,icon:'🟠',name:'Claude',reason:'More structured, great for organised plans',url:'claude.ai'},{r:3,icon:'🔵',name:'Gemini',reason:'Strong for business strategy context',url:'gemini.google.com'}],
+   tip:'ChatGPT often gives the most creative variety. Claude gives the most organised structured output.'},
+  {icon:'🌐',title:'Translate and simplify language',sub:'Translate documents, rewrite for clarity',
+   tools:[{r:1,icon:'🟠',name:'Claude',reason:'Exceptional at tone-matching and nuanced translation',url:'claude.ai'},{r:2,icon:'🟢',name:'ChatGPT',reason:'Great multilingual translation and simplification',url:'chat.openai.com'},{r:3,icon:'🔵',name:'Gemini',reason:'Works well for Indian languages in Google docs',url:'gemini.google.com'}],
+   tip:'For Tamil or Hindi business translation with proper tone, Claude and ChatGPT handle regional business language well.'},
+];
+
+var taskListEl=document.getElementById('task-list');
+tasks.forEach(function(task,i){
+  var el=document.createElement('div');
+  el.className='task-item';
+  el.innerHTML='<div style="font-size:20px;flex-shrink:0;">'+task.icon+'</div><div style="flex:1;"><div style="font-size:12px;font-weight:600;color:var(--white);">'+task.title+'</div><div style="font-size:10px;color:var(--slate);margin-top:2px;">'+task.sub+'</div></div><div class="ti-arr">→</div>';
+  el.onclick=function(){
+    document.querySelectorAll('.task-item').forEach(function(t){t.classList.remove('sel');});
+    el.classList.add('sel');
+    showPR(task);
+  };
+  taskListEl.appendChild(el);
+});
+
+function showPR(task){
+  document.getElementById('pr-empty').style.display='none';
+  var c=document.getElementById('pr-content');
+  c.style.display='block';
+  c.innerHTML='<div style="font-size:10px;font-weight:700;color:var(--slate);letter-spacing:.1em;text-transform:uppercase;">Best tools for:</div><div style="font-size:16px;font-weight:700;color:var(--white);margin-bottom:14px;">'+task.icon+' '+task.title+'</div>';
+  task.tools.forEach(function(t){
+    var row=document.createElement('div');
+    row.className='pr-tool';
+    var rankClass=t.r===1?'r1':t.r===2?'r2':'r3';
+    row.innerHTML='<div class="rnk '+rankClass+'">'+t.r+'</div><div style="font-size:20px;flex-shrink:0;">'+t.icon+'</div><div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--white);">'+t.name+'</div><div style="font-size:10px;color:var(--slate);margin-top:2px;">'+t.reason+'</div></div><a href="https://'+t.url+'" target="_blank" style="font-size:10px;color:var(--teal);text-decoration:none;font-weight:600;">'+t.url+' ↗</a>';
+    c.appendChild(row);
+  });
+  var tip=document.createElement('div');
+  tip.style.cssText='margin-top:12px;padding:10px 13px;background:rgba(6,182,212,.07);border:1px solid rgba(6,182,212,.18);border-radius:9px;font-size:11px;color:#CBD5E1;line-height:1.55;';
+  tip.innerHTML='<strong style="color:var(--teal);">Pro tip:</strong> '+task.tip;
+  c.appendChild(tip);
+}
+
+// ── S4 ROCT BUILDER ───────────────────────────────────────────────
+var tmplsEl=document.getElementById('templates');
+var tmpls=[
+  {label:'Out-of-Office Email',r:'professional email writer',o:'write a brief out-of-office reply',c:'I am on leave for 3 days, team lead is available',t:'Under 50 words, warm but professional'},
+  {label:'Data Summary',r:'data analyst writing for a non-technical manager',o:'write a one-paragraph performance summary',c:'Q2 sales grew 12 percent, returns fell 8 percent, top product was Model B',t:'Plain language, positives first, one flag for Q3'},
+  {label:'Meeting Agenda',r:'experienced project manager',o:'create a 45-minute meeting agenda with time slots',c:'quarterly review with the operations team, 6 attendees',t:'Include opening, updates per department, decisions needed, next steps'},
+  {label:'Simplify a Policy',r:'plain-language writer',o:'rewrite this in simple friendly English',c:'paste your complex text here',t:'Short sentences, bullet points if helpful, under 100 words'},
+];
+tmpls.forEach(function(tpl){
+  var b=document.createElement('button');
+  b.className='btn btn-outline';
+  b.style.cssText='text-align:left;font-size:10.5px;padding:8px 12px;';
+  b.textContent=tpl.label;
+  b.onclick=function(){
+    document.getElementById('r').value=tpl.r;
+    document.getElementById('o').value=tpl.o;
+    document.getElementById('c').value=tpl.c;
+    document.getElementById('t').value=tpl.t;
+    buildLive();
+  };
+  tmplsEl.appendChild(b);
+});
+
+function buildLive(){
+  var r=document.getElementById('r').value.trim();
+  var o=document.getElementById('o').value.trim();
+  var c=document.getElementById('c').value.trim();
+  var t=document.getElementById('t').value.trim();
+  if(!r&&!o&&!c&&!t){document.getElementById('prompt-out').classList.remove('show');document.getElementById('copy-row').style.display='none';return;}
+  var parts=[];
+  if(r)parts.push('<span class="r">You are a '+r+'.</span>');
+  if(o)parts.push('<span class="o">'+o.charAt(0).toUpperCase()+o.slice(1)+'.</span>');
+  if(c)parts.push('<span class="c">Context: '+c+'.</span>');
+  if(t)parts.push('<span class="t">'+t.charAt(0).toUpperCase()+t.slice(1)+'.</span>');
+  document.getElementById('prompt-text').innerHTML=parts.join(' ');
+  document.getElementById('prompt-out').classList.add('show');
+  document.getElementById('copy-row').style.display='flex';
+}
+function copyPrompt(){
+  var r=document.getElementById('r').value.trim();
+  var o=document.getElementById('o').value.trim();
+  var c=document.getElementById('c').value.trim();
+  var t=document.getElementById('t').value.trim();
+  var txt='';
+  if(r)txt+='You are a '+r+'. ';
+  if(o)txt+=o+'. ';
+  if(c)txt+='Context: '+c+'. ';
+  if(t)txt+=t+'.';
+  navigator.clipboard.writeText(txt.trim()).then(function(){
+    var n=document.getElementById('copied-note');n.style.display='flex';setTimeout(function(){n.style.display='none';},2000);
+  });
+}
+function clearBuilder(){['r','o','c','t'].forEach(function(id){document.getElementById(id).value='';});document.getElementById('prompt-out').classList.remove('show');document.getElementById('copy-row').style.display='none';}
+
+// ── S5 ARENA ──────────────────────────────────────────────────────
+var scenarios=[
+  {label:'Email',title:'Write a Client Delay Email',
+   brief:'<strong>Situation:</strong> Your ERP project is 3 weeks late due to a vendor issue. Client is nervous but not angry. You need to email them: acknowledge the delay, give revised date April 10, stay professional and reassuring.',
+   bad:'Write an email about the delay',
+   good:'You are a professional project manager. Write a client email about our ERP rollout being delayed 3 weeks due to vendor issues. Revised go-live is April 10. Keep tone reassuring, acknowledge impact, end confidently. Under 130 words.',
+   respBad:'Hi,\n\nJust wanted to let you know that the project is delayed. We are working on it and will update you soon.\n\nSorry for the inconvenience.\n\nRegards',
+   respGood:'Subject: ERP Rollout — Revised Timeline\n\nDear [Client],\n\nI want to be upfront: our ERP rollout is delayed by three weeks due to an unexpected integration issue with our vendor API. The new go-live date is April 10.\n\nWe understand this affects your scheduling and apologise for the disruption. All configurations and data migrations are complete — the delay is isolated to the vendor handoff. We have daily escalation calls in place.\n\nI will send a detailed milestone update by end of week.\n\nThank you for your continued patience.\n\nBest regards'},
+  {label:'Data',title:'Summarise Q2 Sales for Manager',
+   brief:'<strong>Situation:</strong> Q2 results: Sales up 14%, returns down 6%, top product was Comfort Pro at 280 units. Your manager needs a one-paragraph summary for a board report. She is not technical.',
+   bad:'Summarise the sales data',
+   good:'You are a data analyst writing for a non-technical business manager. Summarise Q2 performance in one paragraph: sales grew 14 percent, returns fell 6 percent, top product was Comfort Pro at 280 units. Lead with positives, add one trend to watch in Q3. Plain language, no jargon.',
+   respBad:'The sales data shows growth. Returns also changed. The top product performed well. Overall results were positive for Q2.',
+   respGood:'Q2 delivered strong results across the board. Total sales grew by 14% while customer returns dropped by 6%, both pointing to improved product quality and customer satisfaction. Our standout performer was Comfort Pro, which moved 280 units and contributed the highest revenue of any single SKU. Heading into Q3, the one trend worth monitoring is whether Comfort Pro demand sustains or was driven partly by the early-season promotion. A targeted reorder review by mid-July would help plan inventory before the peak window.'},
+  {label:'Agenda',title:'Meeting Agenda in 30 Seconds',
+   brief:'<strong>Situation:</strong> You have a 1-hour ops review tomorrow, 5 team leads attending. Last meeting ran over and had no clear decisions. You need a tight agenda that actually ends on time.',
+   bad:'Create a meeting agenda',
+   good:'You are an experienced operations manager. Create a 60-minute meeting agenda for a quarterly ops review with 5 team leads. Last meeting ran over so this one must have strict timings. Include opening check-in, 3 department updates at 10 minutes each, decisions needed, action items, and close. Format as a table with Time, Topic, Owner, and Outcome columns.',
+   respBad:'Meeting Agenda:\n1. Welcome\n2. Updates\n3. Discussion\n4. Next Steps\n5. Close',
+   respGood:'QUARTERLY OPS REVIEW — 60-MINUTE AGENDA\n\nTime  | Topic              | Owner    | Outcome\n------|--------------------|----------|---------\n0:00  | Check-in           | All      | One win each, 30 sec\n0:05  | Production update  | Ops Lead | Status + one flag\n0:15  | Logistics dispatch | Log Mgr  | Delays, solutions\n0:25  | Quality returns    | QA Lead  | Key metric + trend\n0:35  | Decisions needed   | All      | Vote on pending items\n0:50  | Action items       | All      | Owner + deadline each\n0:57  | Close              | All      | On time, clear owners\n\nRule: Any item needing more than 10 min gets its own separate call.'},
+];
+
+var stabsEl=document.getElementById('stabs');
+var activeScen=null;
+scenarios.forEach(function(sc,i){
+  var b=document.createElement('button');
+  b.className='stab';b.textContent=sc.label;
+  b.onclick=function(){
+    document.querySelectorAll('.stab').forEach(function(x){x.classList.remove('active');});
+    b.classList.add('active');activeScen=sc;
+    document.getElementById('scen-title').textContent=sc.title;
+    var brief=document.getElementById('scen-brief');
+    brief.innerHTML=sc.brief;brief.style.display='block';
+    var inp=document.getElementById('arena-inputs');
+    inp.style.display='flex';
+    document.getElementById('arena-prompt').value='';
+    document.getElementById('arena-body').innerHTML='<span style="color:var(--dim);font-style:italic;">Write your prompt above and click Get AI Response.</span>';
+    document.getElementById('arena-status').textContent='Waiting...';
+    document.getElementById('qm').style.display='none';
+  };
+  stabsEl.appendChild(b);
+});
+
+function scorePrompt(text){
+  var score=0,tips=[];
+  if(/you are/i.test(text))score+=25;else tips.push('<span style="color:var(--teal)">Add a Role</span>: start with "You are a [expert]..."');
+  if(text.length>80)score+=25;else tips.push('<span style="color:var(--purple)">Add Context</span>: give more background about your situation');
+  if(/format|bullet|paragraph|table|list|word|sentence/i.test(text))score+=25;else tips.push('<span style="color:var(--orange)">Add a Task</span>: specify the format and length');
+  if(/tone|professional|friendly|formal|simple|brief/i.test(text))score+=25;else tips.push('<span style="color:var(--gold)">Add Tone</span>: say how it should sound');
+  return{score:score,tips:tips};
+}
+
+function runArena(){
+  if(!activeScen)return;
+  var prompt=document.getElementById('arena-prompt').value.trim();
+  if(!prompt){alert('Write a prompt first!');return;}
+  var res=scorePrompt(prompt);
+  var qm=document.getElementById('qm');qm.style.display='block';
+  document.getElementById('qm-bar').style.width=res.score+'%';
+  document.getElementById('qm-tips').innerHTML=res.tips.length===0?'Excellent ROCT prompt! You included Role, Context, Format and Tone.':'To improve: '+res.tips.join(' · ');
+  var isGood=res.score>=50;
+  var resp=isGood?activeScen.respGood:activeScen.respBad;
+  document.getElementById('arena-status').textContent='Generating...';
+  var el=document.getElementById('arena-body');
+  el.innerHTML='<span style="animation:blink 1s infinite;color:var(--teal);">Claude is thinking...</span>';
+  var i=0,lines=resp.split('\n');
+  setTimeout(function(){
+    el.innerHTML='';
+    function nl(){if(i<lines.length){el.innerHTML+=lines[i]+(i<lines.length-1?'<br>':'');i++;setTimeout(nl,30);}else{document.getElementById('arena-status').textContent=isGood?'Great prompt = great answer':'Vague prompt = vague answer';}}
+    nl();
+  },600);
+}
+
+// ── S6 BEFORE VS AFTER ────────────────────────────────────────────
+var bvaData=[
+  {label:'Client Email',scenario:'Communicating a project delay professionally',
+   badP:'Write an email about the project delay',
+   badO:'Hi Team,\n\nJust wanted to update you that our project is delayed. We are looking into the issue and will keep you posted. Sorry for the inconvenience.\n\nRegards',
+   goodP:'You are a senior project manager. Write a client-facing email explaining our software rollout is delayed 2 weeks (new date: March 28) due to a vendor API issue. Tone: transparent but reassuring. Under 120 words. End with one clear next action.',
+   goodO:'Subject: Software Rollout — Revised Timeline (March 28)\n\nDear [Client],\n\nI want to be transparent: our rollout has been delayed by two weeks to March 28, due to an unexpected issue with our vendor API integration.\n\nYour data and configurations are fully intact. We have escalated with the vendor and have daily check-ins in place.\n\nNext step: I will send a detailed milestone plan by Thursday so you can plan accordingly.\n\nThank you for your understanding.\n\nBest regards',
+   takeaway:'The ROCT prompt saved 20 minutes of drafting. The client gets clarity. You look professional.'},
+  {label:'Board Report',scenario:'Turning raw numbers into a board-ready summary',
+   badP:'Summarise my Q3 data',
+   badO:'Q3 results show some changes. Revenue and other metrics were reported. The data indicates mixed performance across different areas of the business.',
+   goodP:'You are a business analyst writing for a non-financial board audience. Summarise Q3: revenue 42L up 9% YoY, operating cost 31L up 3%, net margin 26% improved from 23%. Highlight what is working, flag one risk, give one recommendation. Under 80 words, plain language.',
+   goodO:'Q3 delivered solid growth: revenue rose 9% to 42 lakh while cost growth stayed disciplined at 3%, pushing net margin to 26% — up from 23% last year. This is the strongest margin in six quarters. The one risk: operating costs are beginning to accelerate and may squeeze Q4 margins if not managed. Recommendation: initiate a vendor cost audit in October before the festive season demand spike.',
+   takeaway:'Your manager reads 50 reports. This one gets read and remembered — because AI helped you make it clear.'},
+  {label:'Meeting Agenda',scenario:'Meeting that always runs over now has structure',
+   badP:'Make a meeting agenda for tomorrow',
+   badO:'Agenda:\n1. Welcome\n2. Updates\n3. Open Discussion\n4. Any Other Business\n5. Close',
+   goodP:'You are a meeting facilitator. Create a tight 45-minute weekly ops sync agenda for 4 team leads. Last week ran 20 minutes over. Must have strict timings, a decisions section, and a parking lot for off-topic items. Format as a table: Time, Topic, Owner, Outcome.',
+   goodO:'WEEKLY OPS SYNC — 45 MIN\n\nTime  | Topic                | Owner    | Outcome\n------|----------------------|----------|---------\n0:00  | Status round (30s)   | All      | Current blockers\n0:05  | Top 3 priorities     | Team Lead| Align focus\n0:20  | Decisions needed     | All      | Decide + assign\n0:32  | Metrics check        | Data Lead| Flag off-track\n0:40  | Next steps + owners  | All      | Clear actions\n0:44  | Parking Lot          | Facil.   | Schedule separately\n0:45  | Close on time        |          |',
+   takeaway:'The table format alone makes this 5x more useful. ROCT told Claude the exact format — it delivered it.'},
+  {label:'Brainstorm',scenario:'Brainstorming ideas fast for a real business challenge',
+   badP:'Give me some ideas to improve our team',
+   badO:'Here are some ideas to improve your team:\n1. Better communication\n2. Team building\n3. Training programs\n4. Clear goals\n5. Regular feedback',
+   goodP:'You are an operations consultant with experience in manufacturing SMEs. Give 6 specific immediately actionable ideas to improve daily productivity for a 15-person textile unit in Tiruppur. Each idea must cost less than 10000 rupees to implement. Format: numbered list with idea name, one-sentence description, and estimated time to implement.',
+   goodO:'1. Daily 10-Minute Standup — Physical whiteboard standup at 9:10 AM: output yesterday, goal today, one blocker. Cost: 0. Time: 1 day.\n\n2. Floor Visual Management Board — Magnetic board showing production targets vs actual per line, updated every 2 hours. Cost: 1000 rupees. Time: 3 days.\n\n3. Micro-Break Rotation — Stagger 5-minute breaks by line to keep floor active, reduces fatigue errors 12-18%. Cost: 0. Time: 1 day.\n\n4. WhatsApp Quality Alert Channel — Supervisors flag defects in real time, stops bad batches early. Cost: 0. Time: 30 minutes.\n\n5. Weekly Output Leaderboard — Post weekly output per team on break room wall. Cost: 200 rupees printing. Time: 2 days.\n\n6. First-Friday 5S Audit — Monthly 30-minute workstation audit reduces tool search time. Studies show 8-12% productivity gain. Cost: 0.',
+   takeaway:'Same topic, specific ROCT context = 6 ideas your team can use on Monday. Generic prompt = advice you could have Googled in 2012.'},
+];
+
+var bvaTabsEl=document.getElementById('bva-tabs');
+var bvaPanelsEl=document.getElementById('bva-panels');
+bvaData.forEach(function(d,i){
+  var tab=document.createElement('div');
+  tab.className='bva-tab'+(i===0?' active':'');
+  tab.textContent=d.label;
+  tab.onclick=function(){
+    document.querySelectorAll('.bva-tab').forEach(function(t){t.classList.remove('active');});
+    tab.classList.add('active');
+    document.querySelectorAll('.bva-panel').forEach(function(p){p.classList.remove('show');});
+    document.getElementById('bvap'+i).classList.add('show');
+  };
+  bvaTabsEl.appendChild(tab);
+  var panel=document.createElement('div');
+  panel.className='bva-panel'+(i===0?' show':'');
+  panel.id='bvap'+i;
+  panel.innerHTML='<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:10px;font-weight:600;color:var(--slate);padding:6px 12px;background:var(--card);border:1px solid var(--border);border-radius:8px;">Scenario: '+d.scenario+'</span></div><div class="bva-main"><div class="bva-col"><div class="bva-head bad">Vague Prompt</div><div class="bva-pbox"><div class="bva-lbl">What most people type</div><div class="bva-txt">'+d.badP+'</div></div><div class="bva-obox"><div class="bva-lbl">AI Response (actual output)</div><div class="bva-txt">'+d.badO.replace(/\n/g,'<br>')+'</div></div><div class="verdict bad">Barely usable. You would still have to write it yourself.</div></div><div class="bva-col"><div class="bva-head good">ROCT Prompt</div><div class="bva-pbox"><div class="bva-lbl">What you will write after today</div><div class="bva-txt r">'+d.goodP+'</div></div><div class="bva-obox"><div class="bva-lbl">AI Response (actual output)</div><div class="bva-txt go">'+d.goodO.replace(/\n/g,'<br>')+'</div></div><div class="verdict good">Ready to use. Saves 15 to 25 minutes per task.</div></div></div><div class="takeaway"><strong style="color:var(--gold)">Key insight:</strong> '+d.takeaway+'</div>';
+  bvaPanelsEl.appendChild(panel);
+});
+
+// ── S7 CONNECTORS ─────────────────────────────────────────────────
+var explainers=[
+  {icon:'📧',name:'Gmail',useful:true,what:'Your email inbox. You already use this every day.',when:'Connect this first. Works for everyone instantly.'},
+  {icon:'📁',name:'Google Drive',useful:true,what:'Where you store documents, spreadsheets, and presentations in Google.',when:'Connect this second. Great for finding and summarising reports fast.'},
+  {icon:'📅',name:'Calendar',useful:true,what:'Google Calendar — your schedule, meetings, and appointments.',when:'Connect this to find free slots and schedule meetings automatically.'},
+  {icon:'💬',name:'Slack',useful:false,what:'A team chat app — like WhatsApp but for workplace messaging. Some companies use it instead of email for internal communication.',when:'Only connect if your company already uses Slack. If your team uses WhatsApp or email internally, skip this for now.'},
+  {icon:'🐛',name:'Jira',useful:false,what:'A task-tracking app for software and tech teams. Used to log bugs, features, and project tasks — like a digital to-do board with statuses and assignments.',when:'Only relevant if your team uses Jira. For most non-tech teams, Gmail and Drive is enough to start.'},
+  {icon:'✅',name:'Asana',useful:false,what:'A project management tool — like a shared checklist for a team with deadlines and assigned owners.',when:'Connect only if your company already uses Asana. Otherwise start with Gmail and Drive.'},
+];
+
+var explEl=document.getElementById('explainer-list');
+explainers.forEach(function(e){
+  var el=document.createElement('div');
+  el.className='expl-item';
+  var badge=e.useful?'<span style="font-size:8px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.25);">Start here</span>':'';
+  el.innerHTML='<div style="display:flex;align-items:center;gap:7px;margin-bottom:5px;"><span style="font-size:15px;">'+e.icon+'</span><span style="font-size:12px;font-weight:700;color:var(--white);">'+e.name+'</span>'+badge+'</div><div style="font-size:10.5px;color:#CBD5E1;line-height:1.5;margin-bottom:3px;">'+e.what+'</div><div style="font-size:10px;color:'+(e.useful?'var(--green)':'var(--dim)')+';">'+e.when+'</div>';
+  explEl.appendChild(el);
+});
+
+var steps=[
+  {n:'1',icon:'🌐',title:'Open claude.ai in Chrome',detail:'Log in with any account. The free plan works fine.'},
+  {n:'2',icon:'👤',title:'Click your profile picture (top right)',detail:'A dropdown appears. Click Settings.'},
+  {n:'3',icon:'🔗',title:'Click Integrations in the Settings menu',detail:'You will see a list: Gmail, Google Drive, Calendar, Slack, Jira. Click whichever you want.'},
+  {n:'4',icon:'✅',title:'Click Connect, then Allow',detail:'Google asks you to log in and allow Claude access. Click Allow. Done in under 2 minutes.'},
+];
+var stepEl=document.getElementById('step-list');
+steps.forEach(function(s,i){
+  var el=document.createElement('div');
+  el.className='step-row'+(i===steps.length-1?' last':'');
+  el.innerHTML='<div class="step-n">'+s.n+'</div><div><div style="font-size:11.5px;font-weight:700;color:var(--white);margin-bottom:2px;">'+s.icon+' '+s.title+'</div><div style="font-size:10px;color:var(--slate);line-height:1.5;">'+s.detail+'</div></div>';
+  stepEl.appendChild(el);
+});
+
+var mockItems=[
+  {label:'Settings — Integrations',icon:'⚙️',teal:true,bg:'rgba(255,255,255,.03)',br:'var(--border)'},
+  {label:'Gmail   [Connect]',icon:'📧',bg:'rgba(239,68,68,.1)',br:'rgba(239,68,68,.25)'},
+  {label:'Google Drive   [Connect]',icon:'📁',bg:'rgba(245,158,11,.08)',br:'rgba(245,158,11,.2)'},
+  {label:'Google Calendar   [Connect]',icon:'📅',bg:'rgba(6,182,212,.07)',br:'rgba(6,182,212,.18)'},
+  {label:'Slack   [Connect]',icon:'💬',bg:'rgba(74,21,75,.12)',br:'rgba(74,21,75,.3)'},
+];
+var mockEl=document.getElementById('mock-ui');
+mockItems.forEach(function(m,i){
+  var el=document.createElement('div');
+  el.className='mock-item';
+  el.style.cssText='background:'+m.bg+';border:1px solid '+m.br+';';
+  var btn=i>0?'<span style="font-size:9px;background:var(--teal);color:#080f1e;padding:2px 8px;border-radius:6px;font-weight:700;">Connect</span>':'';
+  el.innerHTML='<span style="font-size:13px;">'+m.icon+'</span><span style="font-size:10.5px;color:'+(m.teal?'var(--teal)':'#CBD5E1')+';font-weight:'+(m.teal?'700':'400')+';flex:1;">'+m.label+'</span>'+btn;
+  mockEl.appendChild(el);
+});
+
+// Demo tool data — all strings safe (no apostrophes in single quotes)
+var demoTools=[
+  {icon:'📧',name:'Gmail',status:'Gmail connected',
+   prompts:[
+    {q:'What emails need my attention today?',
+     r:'Checking your Gmail inbox...\n\nURGENT — Ramesh Kumar (Vendor): Invoice 1284 is 5 days overdue. Please confirm payment date. Reply needed today.\n\nACTION — Priya (Manager): Can we move the Thursday meeting to Friday 3pm? Needs your confirmation.\n\nACTION — IT Helpdesk: Your password expires in 3 days. Reset before it locks you out.\n\nFYI only — 4 other emails (newsletters, CC threads). No reply needed.\n\nWant me to draft a reply to the vendor?'},
+    {q:'Draft a polite reply to Ramesh: we will pay by Friday',
+     r:'Subject: Re: Invoice 1284 — Payment Confirmation\n\nDear Ramesh,\n\nApologies for the delay on our end. I can confirm that payment for Invoice 1284 will be processed this Friday via NEFT transfer.\n\nI will send you the transaction reference number as soon as it goes through.\n\nThank you for your patience.\n\nBest regards,\n[Your Name]\n\nReady to send — want any changes to the tone or details?'},
+   ]},
+  {icon:'📁',name:'Drive',status:'Google Drive connected',
+   prompts:[
+    {q:'Find my Q3 report and give me the 3 key numbers',
+     r:'Found: Q3 Sales Report Final v2.xlsx in Shared Drive, Reports folder, 2024\n\n3 numbers you need:\n\n1. Revenue: 42.3 Lakh — up 9.1% vs last year. Best quarter in 18 months.\n2. Net Margin: 26.4% — up from 23.1% in Q2. Cost control is working.\n3. Returns: 1.82 Lakh (4.3%) — slightly up vs Q2. Worth monitoring in Q4.\n\nWant a board-ready summary paragraph from this data?'},
+    {q:'Summarise last week meeting notes as action items',
+     r:'Found: Team Sync Notes March 15.docx in My Drive, Meetings folder\n\nAction Items:\n\n1. Submit vendor renewal form — Owner: Karthik, due March 20\n2. Share updated production schedule — Owner: Meena, due Wednesday\n3. Follow up with client on revised timeline — Owner: YOU, due TODAY\n4. IT team: schedule server migration — due end of month\n5. HR: send updated leave policy to all staff — due Friday\n\nWant me to send this list to the team?'},
+   ]},
+  {icon:'📅',name:'Calendar',status:'Google Calendar connected',
+   prompts:[
+    {q:'Find a free 1-hour slot this week for 3 people',
+     r:'Checked calendars for you, Priya, and Ravi...\n\nBEST OPTION:\nWednesday March 20 — 11:00 AM to 12:00 PM\nAll 3 of you are free. Meeting Room B2 is also available.\n\nAlternative:\nFriday March 22 — 2:00 PM to 3:00 PM\nRavi has a tentative block that is not confirmed.\n\nShould I send a calendar invite for Wednesday 11 AM to Priya and Ravi?'},
+   ]},
+  {icon:'💬',name:'Slack',status:'Slack connected',
+   prompts:[
+    {q:'What is Slack and do I need it?',
+     r:'Slack is a team messaging app — like WhatsApp but designed for workplace use. Teams use it to send messages, share files, and organise conversations into channels like #dev-team or #general.\n\nDo YOU need the Slack Connector?\n\nIf your company uses Slack for internal communication — yes, connect it. Claude can then read messages, summarise threads, and draft replies for you.\n\nIf your team uses WhatsApp or email for internal communication — you can skip this Connector for now. Gmail and Drive will cover most of your needs.'},
+    {q:'Write a Slack message to dev team: need Friday demo update',
+     r:'Draft message for the dev-team channel:\n\nHey team — quick heads-up before the Friday demo.\n\nCould each of you drop a short update by EOD Thursday?\n- What is confirmed ready to show?\n- Anything still in progress?\n- Any blockers I should know about?\n\nWant this to go smoothly for everyone.\n\nWant me to post this now or adjust anything first?'},
+   ]},
+  {icon:'🐛',name:'Jira',status:'Jira connected',
+   prompts:[
+    {q:'What is Jira and do I need it?',
+     r:'Jira is a task-tracking tool used mainly by software and tech teams. It works like a digital board where you create tasks called issues, assign them to people, set priorities, track bugs, and monitor project progress.\n\nDo YOU need the Jira Connector?\n\nIf your team uses Jira to manage tasks and projects — yes, connect it. Claude can then create tasks, check what is overdue, and give you status summaries.\n\nIf your team does not use Jira — skip this. For non-tech teams, Gmail and Drive Connectors are enough to start. You can always add Jira later.'},
+    {q:'What tasks in our project are overdue?',
+     r:'Checking Jira for overdue tasks in your active project...\n\nOVERDUE (3 found):\n\n1. Finalise supplier contracts — was due March 18 — Owner: Anand — 4 days overdue\n2. QA sign-off on Module B — was due March 19 — Owner: Lakshmi — 3 days overdue\n3. Update project dashboard — due TODAY March 22 — Owner: You — not started yet\n\nWant me to send reminder messages to Anand and Lakshmi, or adjust the sprint timeline?'},
+   ]},
+];
+
+var demoBtnsEl=document.getElementById('demo-btns');
+var demoPromptsEl=document.getElementById('demo-prompts');
+var demoRespEl=document.getElementById('demo-resp');
+var demoStatusEl=document.getElementById('demo-status');
+
+demoTools.forEach(function(tool){
+  var btn=document.createElement('button');
+  btn.className='btn btn-outline';
+  btn.style.cssText='font-size:10px;padding:5px 11px;';
+  btn.textContent=tool.icon+' '+tool.name;
+  btn.onclick=function(){
+    demoBtnsEl.querySelectorAll('button').forEach(function(b){b.style.borderColor='';b.style.color='';b.style.background='';});
+    btn.style.borderColor='var(--teal)';btn.style.color='var(--teal)';btn.style.background='var(--tglow)';
+    demoStatusEl.textContent=tool.status;
+    demoPromptsEl.innerHTML='';
+    tool.prompts.forEach(function(p){
+      var row=document.createElement('div');
+      row.className='demo-prompt-row';
+      row.innerHTML='<span style="font-size:10px;color:var(--dim);">▶</span><span style="font-size:10.5px;color:#CBD5E1;font-style:italic;flex:1;">"'+p.q+'"</span><span style="font-size:9px;font-weight:700;color:var(--teal);flex-shrink:0;">Run</span>';
+      row.onclick=function(){runDemo(p.r);};
+      demoPromptsEl.appendChild(row);
+    });
+    demoRespEl.innerHTML='<span style="color:var(--dim);font-style:italic;font-size:11px;">Click a prompt above</span>';
+  };
+  demoBtnsEl.appendChild(btn);
+});
+
+function runDemo(resp){
+  demoRespEl.innerHTML='<span style="color:var(--teal);font-size:11px;">Claude is working...</span>';
+  var lines=resp.split('\n'),i=0;
+  setTimeout(function(){
+    demoRespEl.innerHTML='';
+    function nl(){if(i<lines.length){demoRespEl.innerHTML+=lines[i]+(i<lines.length-1?'<br>':'');i++;setTimeout(nl,22);}}
+    nl();
+  },650);
+}
+
+// ── S8 QUIZ ───────────────────────────────────────────────────────
+var quizData=[
+  {n:'01',
+   sc:'You are drafting an internal report about production targets. <strong>You paste your actual production numbers</strong> into Claude to ask for a formatted summary.',
+   q:'Should you do this?',ans:'do',
+   fb:'Correct! Internal operational data (production numbers, targets) is generally fine to use in Claude. It is not personally identifiable and not client-confidential. Claude helps you structure it fast.'},
+  {n:'02',
+   sc:'A colleague pastes the full client database including <strong>names, phone numbers, and purchase history</strong> into ChatGPT to ask for a segmentation analysis.',
+   q:'Should they do this?',ans:'dont',
+   fb:'Correct — this is a risk. Client personal data should never be pasted into public AI tools. Use anonymised or aggregated data instead, or use an enterprise AI solution with proper data agreements.'},
+  {n:'03',
+   sc:'Claude writes a vendor proposal for you. It looks polished and professional. <strong>You forward it directly to the vendor without reading it.</strong>',
+   q:'Is this the right approach?',ans:'dont',
+   fb:'Correct — never send AI output unreviewed. Claude may have used a wrong date, wrong amount, or wrong tone. Always read, verify facts, and personalise before sending. AI drafts; you sign off.'},
+  {n:'04',
+   sc:'You ask Claude to explain a complex tax regulation. Claude gives a confident detailed answer. <strong>You use that answer in a financial decision without checking further.</strong>',
+   q:'Should you do this?',ans:'dont',
+   fb:'Correct. AI can hallucinate — give confidently wrong answers, especially on legal, tax, and medical topics. Always verify important factual claims with the actual source or a qualified person.'},
+];
+
+var quizAnswers={},quizScore=0;
+var quizEl=document.getElementById('quiz-cards');
+quizData.forEach(function(q,i){
+  var card=document.createElement('div');
+  card.className='qcard';card.id='qc'+i;
+  card.innerHTML='<div class="qnum">Scenario '+q.n+'</div><div class="qsc">'+q.sc+'</div><div style="font-size:11px;font-weight:700;color:var(--slate);margin-bottom:10px;">'+q.q+'</div><div class="qopts"><button class="qopt do" onclick="answerQ('+i+',\'do\')">DO</button><button class="qopt dont" onclick="answerQ('+i+',\'dont\')">DONT</button></div><div class="qfb" id="qfb'+i+'"></div>';
+  quizEl.appendChild(card);
+});
+
+function answerQ(i,ans){
+  if(quizAnswers[i]!==undefined)return;
+  quizAnswers[i]=ans;
+  var q=quizData[i];
+  var isOk=ans===q.ans;
+  var fb=document.getElementById('qfb'+i);
+  fb.textContent=q.fb;fb.className='qfb show '+(isOk?'ok':'no');
+  var card=document.getElementById('qc'+i);
+  card.classList.add(isOk?'correct':'wrong');
+  card.querySelectorAll('.qopt').forEach(function(b){b.disabled=true;b.style.opacity='.5';});
+  if(isOk)quizScore++;
+  var answered=Object.keys(quizAnswers).length;
+  document.getElementById('score-n').textContent=quizScore+'/'+answered;
+  document.getElementById('score-b').style.width=(quizScore/4*100)+'%';
+  if(answered===4){
+    var pct=quizScore/4;
+    document.getElementById('score-msg').textContent=pct===1?'Perfect score! You are ready to use AI safely.':pct>=.75?'Great instincts! Review the ones you missed.':pct>=.5?'Good start — revisit the feedback above.':'Review the feedback carefully — these habits protect you and your team.';
+  }
+}
+
+</script>
+</body>
+</html>
